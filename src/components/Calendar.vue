@@ -4,7 +4,7 @@ import { ref, computed, watch } from 'vue';
 const props = defineProps({
   startDate: { type: String, default: '' }
 })
-
+const emit = defineEmits(['update:modelValue', 'date-selected'])
 const lang = ref('ru')
 
 const langData = {
@@ -18,9 +18,9 @@ const langData = {
   }
 }
 const today = new Date()
-const currentDay = ref(props.startDate? new Date(props.startDate) : today)
 const months = computed(() => langData[lang.value].months)
 const week = computed(() => langData[lang.value].week)
+const currentDay = ref(props.startDate? new Date(props.startDate) : today)
 const currentYear = ref(currentDay.value.getFullYear())
 const currentMonth = ref(currentDay.value.getMonth())
 
@@ -30,7 +30,6 @@ const daysInMonth = computed(() => {
   const firstDay = new Date(currentYear.value, currentMonth.value, 1)
   const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0)
   const totalDays = lastDay.getDate()
-
   const offset = (firstDay.getDay() + 6) % 7
 
   for (let i = 0; i < offset; i++) {
@@ -41,13 +40,11 @@ const daysInMonth = computed(() => {
     days.push({
       day: i,
       date: new Date(currentYear.value, currentMonth.value, i)
-    });
+    })
   }
-
   return days
 })
 
-const isToday = (date) => date ? new Date(date).toDateString() == today.toDateString() : false;
 
 
 const prevMonth = () => {
@@ -64,6 +61,13 @@ const nextMonth = () => {
   } else currentMonth.value++
 }
 
+const isToday = (date) => date ? new Date(date).toDateString() == today.toDateString() : false
+const isSelected = (date) => date? new Date(date).toDateString() == currentDay.value.toDateString(): false
+const selectDate = (date) => {
+  currentDay.value = new Date(date);
+  emit('update:modelValue', currentDay.value.toLocaleDateString('sv-SE'));
+  emit('date-selected', currentDay.value);
+};
 watch(
     () => props.startDate, 
     (newVal) => {
@@ -85,9 +89,7 @@ watch(
     </div>
     
     <div class="week">
-      <div v-for="(day, index) in week" :key="index">
-        {{ day }}
-      </div>
+      <div v-for="day in week" :key="day">{{ day }}</div>
     </div>
 
 
@@ -95,7 +97,13 @@ watch(
       <div 
         v-for="(day, index) in daysInMonth" 
         :key="index"
-        :class="['day', { 'empty': !day.date, 'today': day.date && isToday(day.date)}]">                 
+        :class="{
+          day: true,
+          empty: !day.date,
+          today: day.date && isToday(day.date),
+          selected: day.date &&isSelected(day.date)
+        }"       
+        @click="day.date && selectDate(day.date)">                 
         {{ day.day }}
       </div>
     </div>
@@ -147,6 +155,11 @@ watch(
 
 .day.today {
   border: 4px solid red; 
+  border-radius: 50%;
+}
+
+.day.selected {
+  background-color: #ffc7c0;
   border-radius: 50%;
 }
 
